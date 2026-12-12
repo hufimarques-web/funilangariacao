@@ -22,6 +22,7 @@ export default function Marcacao() {
 
   const [dias, setDias] = useState<Dia[] | null>(null);
   const [erro, setErro] = useState(false);
+  const [exemplo, setExemplo] = useState(false);
   const [mes, setMes] = useState(0); // 0 = primeiro mês com datas, 1 = o seguinte
   const [dir, setDir] = useState<"f" | "b">("f");
   const [dia, setDia] = useState<string | null>(null);
@@ -34,7 +35,7 @@ export default function Marcacao() {
     amanha.setDate(amanha.getDate() + 1);
     fetch(`/api/agenda?desde=${toKey(amanha)}`)
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((j) => setDias(j.dias))
+      .then((j) => { setDias(j.dias); setExemplo(!!j.exemplo); })
       .catch(() => setErro(true));
   }, []);
 
@@ -108,7 +109,7 @@ export default function Marcacao() {
       const r = await fetch("/api/marcacao", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ data: dia, hora }),
+        body: JSON.stringify({ data: dia, hora, ref: lead?.ref }),
       });
       if (r.status === 409) { setState("taken"); setHora(null); return; }
       if (!r.ok) throw new Error();
@@ -261,7 +262,7 @@ export default function Marcacao() {
         )}
 
         <button className="alt" type="button" onClick={ligar}>Prefiro que me liguem</button>
-        <p className="hint">Agenda de exemplo. Falta ligar à agenda real da equipa.</p>
+        {exemplo && <p className="hint">Agenda de exemplo. Falta ligar ao CRM (ver README).</p>}
       </main>
     </>
   );

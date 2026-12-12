@@ -29,9 +29,22 @@ Abre em http://localhost:3000. Para produção: `npm run build` e `npm start`, o
 - **Horários e agenda:** `lib/agenda.ts`
 - **Design (azul-marinho, vidro, animações):** `app/globals.css` e `components/Motion.tsx`
 
+## Ligação ao CRM
+
+As candidaturas e as marcações vão para o CRM (crm-wholetaling), em **Imóveis → Angariação** e **Imóveis → Agenda de avaliações**. O funil lê as horas livres da agenda do CRM, por isso as duas agendas são a mesma.
+
+Na Vercel deste projeto (Settings → Environment Variables):
+
+| Variável | Valor |
+|---|---|
+| `CRM_URL` | `https://crm-wholetaling.vercel.app` |
+| `CRM_FUNIL_SECRET` | o mesmo valor que `FUNIL_SECRET` no projeto do CRM |
+
+Sem estas variáveis o funil funciona em modo de exemplo: aceita a candidatura mas não a guarda, e mostra uma agenda de exemplo (`lib/agenda.ts`). Se o CRM falhar, o funil mostra um erro em vez de perder a candidatura.
+
+O horário da equipa muda-se no CRM, em `src/mediation/agenda.ts`.
+
 ## O que falta ligar
 
 - **Vídeo:** pôr o VSL em `public/vsl.mp4` (1080×1920) e mudar `VIDEO_SRC` em `components/Video.tsx`. Até lá há uma pré-visualização que conta o tempo para testar o desbloqueio.
-- **Candidaturas:** `app/api/candidatura/route.ts` valida mas ainda não guarda. Ligar o CRM ou o e-mail da equipa.
-- **Agenda:** `lib/agenda.ts` usa uma agenda de exemplo. Trocar `ocupado()` pela agenda real (Google Calendar, Calendly, CRM) e criar o evento em `app/api/marcacao/route.ts`.
 - **FAQ:** três respostas marcadas `tbc` em `lib/content.ts` esperam confirmação da equipa.

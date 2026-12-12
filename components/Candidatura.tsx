@@ -140,7 +140,9 @@ export default function Candidatura() {
         body: JSON.stringify(body),
       });
       if (!r.ok) throw new Error();
-      setLead({ ...body, nome: String(a.nome).trim(), tel: digits(a.tel), concelho: String(a.concelho) });
+      const j = await r.json().catch(() => ({}));
+      // `ref` é o número da angariação no CRM, para a marcação ficar ligada a ela.
+      setLead({ ...body, nome: String(a.nome).trim(), tel: digits(a.tel), concelho: String(a.concelho), ref: typeof j.ref === "string" ? j.ref : "" });
       sessionStorage.removeItem(SAVE);
       setSent(true);
       timer.current = window.setTimeout(() => router.push("/marcacao"), 1500);

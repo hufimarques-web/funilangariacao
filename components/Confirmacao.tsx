@@ -1,0 +1,53 @@
+"use client";
+
+import { DOCUMENTOS, NA_VISITA, WHATSAPP } from "@/lib/content";
+import { useFunnel } from "./FunnelProvider";
+import { Logo, Pill, StepCards } from "./ui";
+
+// Passo 5 · Avaliação + contrato
+export default function Confirmacao() {
+  const { lead, booking } = useFunnel();
+  const call = booking?.kind === "chamada";
+  const where = lead?.concelho && lead.concelho !== "Outro concelho" ? lead.concelho : "Na sua casa";
+
+  return (
+    <>
+      <header className="col top">
+        <Logo />
+        <div className="okline">
+          <i>✓</i>
+          <span>{call ? "Pedido de chamada recebido" : "Avaliação marcada"}</span>
+        </div>
+        <h1 className="grad h1s">{call ? "Ligamos-lhe ainda hoje." : "Até breve, na sua casa."}</h1>
+        <div className="card glass">
+          <small>{call ? "Chamada da equipa" : "Avaliação presencial"}</small>
+          <b>{call ? "Ligamos-lhe hoje" : booking?.kind === "visita" ? booking.when : "Sábado · 10:00"}</b>
+          <p>{call ? "Combinamos a avaliação ao telefone." : `${where} · enviamos a confirmação por WhatsApp`}</p>
+        </div>
+      </header>
+
+      <main>
+        <section className="s col">
+          <Pill>Na visita</Pill>
+          <h2 className="grad">O que acontece na visita</h2>
+          <StepCards items={NA_VISITA} />
+        </section>
+        <section className="s col">
+          <Pill>Documentos</Pill>
+          <h2 className="grad">Se tiver à mão</h2>
+          <ul className="list glass">
+            {DOCUMENTOS.map((d) => (
+              <li key={d.name}>
+                {d.name}
+                <em>{d.tag}</em>
+              </li>
+            ))}
+          </ul>
+          <p className="hint">Se faltar algum, tratamos nós no dossier.</p>
+          <a className="cta" href={WHATSAPP.href}>Falar por WhatsApp</a>
+          <span className="micro">{WHATSAPP.label}</span>
+        </section>
+      </main>
+    </>
+  );
+}

@@ -1,0 +1,234 @@
+// Formulário de candidatura, por passos.
+// As regras de "não avançamos" vêm do site qamar.pt:
+// apartamentos e moradias com licença de habitação, na Região de Aveiro, até 400 000 €.
+// Partilhado pelo formulário (cliente) e pela API (servidor), para validarem o mesmo.
+
+export type Answers = Record<string, string | string[]>;
+
+export type Opt = { v: string; stop?: string };
+
+export type Field =
+  | { k: string; type: "one"; label?: string; opts: Opt[]; cols?: 1 | 2 | 3 }
+  | { k: string; type: "many"; label?: string; opts: Opt[]; none?: string }
+  | { k: string; type: "text"; label: string; placeholder?: string; auto?: string; min?: number }
+  | { k: string; type: "money"; label?: string }
+  | { k: string; type: "tel"; label: string }
+  | { k: string; type: "email"; label: string }
+  | { k: string; type: "check"; label: string };
+
+export type Step = {
+  id: string;
+  title: string;
+  hint?: string;
+  fields: Field[];
+  when?: (a: Answers) => boolean;
+};
+
+export const VALOR_MIN = 30000;
+export const VALOR_MAX = 400000;
+
+export const CONCELHOS_FORM = [
+  "Aveiro", "Ílhavo", "Águeda", "Albergaria-a-Velha", "Anadia", "Estarreja",
+  "Murtosa", "Oliveira do Bairro", "Ovar", "Sever do Vouga", "Vagos",
+];
+
+const FORA = "Fora da Região de Aveiro";
+
+export const STEPS: Step[] = [
+  {
+    id: "tipo",
+    title: "Que imóvel quer vender?",
+    fields: [{
+      k: "tipo", type: "one", opts: [
+        { v: "Apartamento" },
+        { v: "Moradia" },
+        { v: "Terreno", stop: "Neste momento trabalhamos só apartamentos e moradias." },
+        { v: "Loja, escritório ou armazém", stop: "Neste momento trabalhamos só apartamentos e moradias." },
+      ],
+    }],
+  },
+  {
+    id: "tipologia",
+    title: "Qual é a tipologia?",
+    fields: [{ k: "tipologia", type: "one", cols: 3, opts: ["T0", "T1", "T2", "T3", "T4", "T5 ou mais"].map((v) => ({ v })) }],
+  },
+  {
+    id: "local",
+    title: "Onde fica a casa?",
+    fields: [
+      { k: "concelho", type: "one", cols: 2, label: "Concelho", opts: [...CONCELHOS_FORM.map((v) => ({ v })), { v: FORA, stop: "Trabalhamos só na Região de Aveiro." }] },
+      { k: "freguesia", type: "text", label: "Freguesia ou rua", placeholder: "Ex.: Glória, Rua de Viseu", auto: "address-level3", min: 3 },
+    ],
+  },
+  {
+    id: "licenca",
+    title: "A casa tem licença de habitação?",
+    hint: "Se não souber, verificamos consigo na câmara.",
+    fields: [{
+      k: "licenca", type: "one", opts: [
+        { v: "Sim" },
+        { v: "Não sei" },
+        { v: "Não tem", stop: "Só aceitamos casas com licença de habitação. Quando a situação estiver resolvida, fale connosco." },
+      ],
+    }],
+  },
+  {
+    id: "dono",
+    title: "É o proprietário?",
+    fields: [{
+      k: "dono", type: "one", opts: [
+        { v: "Sim, sou o único proprietário" },
+        { v: "Sim, com outras pessoas (casal, herdeiros)" },
+        { v: "Represento o proprietário (procuração)" },
+        { v: "Não", stop: "Precisamos de falar com o proprietário ou com quem o representa." },
+      ],
+    }],
+  },
+  {
+    id: "acordo",
+    title: "Todos os proprietários querem vender?",
+    hint: "Para vender, todos têm de assinar.",
+    when: (a) => a.dono === "Sim, com outras pessoas (casal, herdeiros)",
+    fields: [{
+      k: "acordo", type: "one", opts: [
+        { v: "Sim, estamos todos de acordo" },
+        { v: "Ainda estamos a decidir", stop: "Quando estiverem todos de acordo, voltamos a falar. Assim ninguém perde tempo." },
+      ],
+    }],
+  },
+  {
+    id: "estado",
+    title: "Como está a casa hoje?",
+    fields: [
+      { k: "estado", type: "one", label: "Estado", opts: [
+        { v: "Pronta a habitar" },
+        { v: "Precisa de pequenas obras" },
+        { v: "Precisa de obras profundas" },
+      ] },
+      { k: "ocupacao", type: "one", label: "Quem vive lá", opts: [
+        { v: "Eu ou a minha família" },
+        { v: "Está arrendada" },
+        { v: "Está vazia" },
+      ] },
+    ],
+  },
+  {
+    id: "credito",
+    title: "A casa tem crédito ou ónus?",
+    hint: "Não impede a venda. O crédito é pago na escritura.",
+    fields: [{
+      k: "credito", type: "one", opts: [
+        { v: "Não, está livre" },
+        { v: "Tem crédito à habitação" },
+        { v: "Tem penhora, hipoteca de outra dívida ou outro ónus" },
+        { v: "Não sei" },
+      ],
+    }],
+  },
+  {
+    id: "motivo",
+    title: "Porque quer vender?",
+    fields: [{
+      k: "motivo", type: "one", opts: [
+        { v: "Vou comprar outra casa" },
+        { v: "Mudança de zona ou de país" },
+        { v: "Herança ou partilhas" },
+        { v: "Divórcio ou separação" },
+        { v: "Preciso de liquidez" },
+        { v: "Era um investimento" },
+        { v: "Só quero saber quanto vale", stop: "Este pedido é para quem já decidiu vender. Quando decidir, o estudo de mercado faz parte do processo, sem custo." },
+      ],
+    }],
+  },
+  {
+    id: "prazo",
+    title: "Quando quer ter a casa vendida?",
+    fields: [
+      { k: "prazo", type: "one", label: "Prazo", opts: [
+        { v: "O mais depressa possível" },
+        { v: "Até 3 meses" },
+        { v: "3 a 6 meses" },
+        { v: "Ainda não decidi", stop: "Este pedido é para quem já decidiu vender. Quando tiver um prazo, estamos cá." },
+      ] },
+      { k: "avenda", type: "one", label: "A casa já está à venda?", opts: [
+        { v: "Não" },
+        { v: "Sim, por conta própria" },
+        { v: "Sim, com uma imobiliária" },
+      ] },
+    ],
+  },
+  {
+    id: "valor",
+    title: "Quanto quer receber pela casa?",
+    hint: "O valor líquido, na sua mão, na escritura. Confirmamos consigo com o estudo de mercado antes de assinar.",
+    fields: [{ k: "valor", type: "money" }],
+  },
+  {
+    id: "docs",
+    title: "Que documentos já tem?",
+    hint: "Não precisa de ter todos. Tratamos do resto consigo.",
+    fields: [{
+      k: "docs", type: "many", none: "Ainda nenhum", opts: [
+        "Caderneta predial", "Certidão permanente", "Licença de habitação",
+        "Certificado energético", "Ficha técnica da habitação", "Plantas da casa", "Ainda nenhum",
+      ].map((v) => ({ v })),
+    }],
+  },
+  {
+    id: "contacto",
+    title: "Para quem ligamos?",
+    hint: "Respondemos no próprio dia. Não partilhamos o seu contacto.",
+    fields: [
+      { k: "nome", type: "text", label: "Nome completo", auto: "name", min: 5 },
+      { k: "tel", type: "tel", label: "Telemóvel (WhatsApp)" },
+      { k: "email", type: "email", label: "E-mail" },
+      { k: "hora", type: "one", cols: 3, label: "Melhor hora para ligar", opts: [{ v: "Manhã" }, { v: "Tarde" }, { v: "Fim do dia" }] },
+      { k: "decidido", type: "check", label: "Confirmo que quero vender este imóvel e que as respostas são verdadeiras." },
+      { k: "rgpd", type: "check", label: "Aceito ser contactado pela Qamar sobre a venda deste imóvel." },
+    ],
+  },
+];
+
+export const visibleSteps = (a: Answers) => STEPS.filter((s) => !s.when || s.when(a));
+
+const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+export const digits = (v: unknown) => str(v).replace(/\D/g, "");
+
+/** Motivo para parar, se a resposta escolhida for uma das que não aceitamos. */
+export function stopReason(f: Field, a: Answers): string | null {
+  if (f.type === "one") return f.opts.find((o) => o.v === a[f.k])?.stop ?? null;
+  if (f.type === "money") {
+    const n = Number(digits(a[f.k]));
+    if (n > VALOR_MAX) return "Neste momento trabalhamos casas até 400 000 €.";
+  }
+  return null;
+}
+
+/** O campo está bem preenchido? (sem contar com as respostas que param o pedido) */
+export function fieldOk(f: Field, a: Answers): boolean {
+  const v = a[f.k];
+  switch (f.type) {
+    case "one": return f.opts.some((o) => o.v === v);
+    case "many": return Array.isArray(v) && v.length > 0 && v.every((x) => f.opts.some((o) => o.v === x));
+    case "text": { const s = str(v); return s.length >= (f.min ?? 2) && s.length < 160; }
+    case "money": { const n = Number(digits(v)); return n >= VALOR_MIN && n <= VALOR_MAX; }
+    case "tel": return /^[29]\d{8}$/.test(digits(v));
+    case "email": return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(str(v)) && str(v).length < 160;
+    case "check": return v === "sim";
+  }
+}
+
+export const fieldMsg: Record<Field["type"], string> = {
+  one: "Escolha uma opção.",
+  many: "Escolha pelo menos uma opção.",
+  text: "Preencha este campo.",
+  money: "Indique um valor entre 30 000 € e 400 000 €.",
+  tel: "Número português com 9 dígitos.",
+  email: "Escreva um e-mail válido.",
+  check: "Precisamos desta confirmação.",
+};
+
+/** Validação completa, usada pela API. */
+export function validateAll(a: Answers): boolean {
+  return visibleSteps(a).every((s) => s.fields.every((f) => fieldOk(f, a) && !stopReason(f, a)));
+}

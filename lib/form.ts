@@ -34,6 +34,9 @@ export const CONCELHOS_FORM = [
 
 const FORA = "Fora da Região de Aveiro";
 
+// Verdadeiro quando o imóvel escolhido é um terreno (ramo diferente do formulário).
+export const isTerreno = (a: Answers) => a.tipo === "Terreno";
+
 export const STEPS: Step[] = [
   {
     id: "tipo",
@@ -42,28 +45,70 @@ export const STEPS: Step[] = [
       k: "tipo", type: "one", opts: [
         { v: "Apartamento" },
         { v: "Moradia" },
-        { v: "Terreno", stop: "Neste momento trabalhamos só apartamentos e moradias." },
-        { v: "Loja, escritório ou armazém", stop: "Neste momento trabalhamos só apartamentos e moradias." },
+        { v: "Terreno" },
+        { v: "Loja, escritório ou armazém", stop: "Neste momento trabalhamos apartamentos, moradias e terrenos." },
       ],
     }],
   },
+
+  // ---- Casa (apartamento ou moradia) ----
   {
     id: "tipologia",
     title: "Qual é a tipologia?",
+    when: (a) => !isTerreno(a),
     fields: [{ k: "tipologia", type: "one", cols: 3, opts: ["T0", "T1", "T2", "T3", "T4", "T5 ou mais"].map((v) => ({ v })) }],
   },
+
+  // ---- Terreno ----
+  {
+    id: "terrenoTipo",
+    title: "Que tipo de terreno é?",
+    when: isTerreno,
+    fields: [{
+      k: "terrenoTipo", type: "one", opts: [
+        { v: "Urbano (para construção)" },
+        { v: "Rústico (agrícola)" },
+        { v: "Misto" },
+        { v: "Não sei" },
+      ],
+    }],
+  },
+
   {
     id: "local",
-    title: "Onde fica a casa?",
+    title: "Onde fica o imóvel?",
     fields: [
       { k: "concelho", type: "one", cols: 2, label: "Concelho", opts: [...CONCELHOS_FORM.map((v) => ({ v })), { v: FORA, stop: "Trabalhamos só na Região de Aveiro." }] },
       { k: "freguesia", type: "text", label: "Freguesia ou rua", placeholder: "Ex.: Glória, Rua de Viseu", auto: "address-level3", min: 3 },
     ],
   },
+
+  // ---- Terreno: área e construção ----
+  {
+    id: "terrenoArea",
+    title: "Como é o terreno?",
+    when: isTerreno,
+    fields: [
+      { k: "terrenoArea", type: "one", cols: 2, label: "Área aproximada", opts: [
+        { v: "Até 500 m²" },
+        { v: "500 a 1 000 m²" },
+        { v: "1 000 a 5 000 m²" },
+        { v: "Mais de 5 000 m²" },
+      ] },
+      { k: "terrenoViab", type: "one", label: "Dá para construir?", opts: [
+        { v: "Sim, tem viabilidade de construção" },
+        { v: "Ainda não sei" },
+        { v: "Não, é rústico sem construção" },
+      ] },
+    ],
+  },
+
+  // ---- Casa: licença de habitação ----
   {
     id: "licenca",
     title: "A casa tem licença de habitação?",
     hint: "Se não souber, verificamos consigo na câmara.",
+    when: (a) => !isTerreno(a),
     fields: [{
       k: "licenca", type: "one", opts: [
         { v: "Sim" },
@@ -72,6 +117,7 @@ export const STEPS: Step[] = [
       ],
     }],
   },
+
   {
     id: "dono",
     title: "É o proprietário?",
@@ -96,9 +142,12 @@ export const STEPS: Step[] = [
       ],
     }],
   },
+
+  // ---- Casa: estado ----
   {
     id: "estado",
     title: "Como está a casa hoje?",
+    when: (a) => !isTerreno(a),
     fields: [
       { k: "estado", type: "one", label: "Estado", opts: [
         { v: "Pronta a habitar" },
@@ -112,15 +161,16 @@ export const STEPS: Step[] = [
       ] },
     ],
   },
+
   {
     id: "credito",
-    title: "A casa tem crédito ou ónus?",
-    hint: "Não impede a venda. O crédito é pago na escritura.",
+    title: "Tem algum crédito ou ónus?",
+    hint: "Não impede a venda. É tratado na escritura.",
     fields: [{
       k: "credito", type: "one", opts: [
         { v: "Não, está livre" },
-        { v: "Tem crédito à habitação" },
-        { v: "Tem penhora, hipoteca de outra dívida ou outro ónus" },
+        { v: "Tem crédito ou hipoteca" },
+        { v: "Tem penhora ou outro ónus" },
         { v: "Não sei" },
       ],
     }],
@@ -130,7 +180,7 @@ export const STEPS: Step[] = [
     title: "Porque quer vender?",
     fields: [{
       k: "motivo", type: "one", opts: [
-        { v: "Vou comprar outra casa" },
+        { v: "Vou comprar outro imóvel" },
         { v: "Mudança de zona ou de país" },
         { v: "Herança ou partilhas" },
         { v: "Divórcio ou separação" },
@@ -142,7 +192,7 @@ export const STEPS: Step[] = [
   },
   {
     id: "prazo",
-    title: "Quando quer ter a casa vendida?",
+    title: "Quando quer concretizar a venda?",
     fields: [
       { k: "prazo", type: "one", label: "Prazo", opts: [
         { v: "O mais depressa possível" },
@@ -150,7 +200,7 @@ export const STEPS: Step[] = [
         { v: "3 a 6 meses" },
         { v: "Ainda não decidi", stop: "Este pedido é para quem já decidiu vender. Quando tiver um prazo, estamos cá." },
       ] },
-      { k: "avenda", type: "one", label: "A casa já está à venda?", opts: [
+      { k: "avenda", type: "one", label: "O imóvel já está à venda?", opts: [
         { v: "Não" },
         { v: "Sim, por conta própria" },
         { v: "Sim, com uma imobiliária" },
@@ -159,20 +209,9 @@ export const STEPS: Step[] = [
   },
   {
     id: "valor",
-    title: "Quanto quer receber pela casa?",
+    title: "Quanto quer receber?",
     hint: "O valor líquido, na sua mão, na escritura. Confirmamos consigo com o estudo de mercado antes de assinar.",
     fields: [{ k: "valor", type: "money" }],
-  },
-  {
-    id: "docs",
-    title: "Que documentos já tem?",
-    hint: "Não precisa de ter todos. Tratamos do resto consigo.",
-    fields: [{
-      k: "docs", type: "many", none: "Ainda nenhum", opts: [
-        "Caderneta predial", "Certidão permanente", "Licença de habitação",
-        "Certificado energético", "Ficha técnica da habitação", "Plantas da casa", "Ainda nenhum",
-      ].map((v) => ({ v })),
-    }],
   },
   {
     id: "contacto",
@@ -183,8 +222,6 @@ export const STEPS: Step[] = [
       { k: "tel", type: "tel", label: "Telemóvel (WhatsApp)" },
       { k: "email", type: "email", label: "E-mail" },
       { k: "hora", type: "one", cols: 3, label: "Melhor hora para ligar", opts: [{ v: "Manhã" }, { v: "Tarde" }, { v: "Fim do dia" }] },
-      { k: "decidido", type: "check", label: "Confirmo que quero vender este imóvel e que as respostas são verdadeiras." },
-      { k: "rgpd", type: "check", label: "Aceito ser contactado pela Qamar sobre a venda deste imóvel." },
     ],
   },
 ];
@@ -199,7 +236,7 @@ export function stopReason(f: Field, a: Answers): string | null {
   if (f.type === "one") return f.opts.find((o) => o.v === a[f.k])?.stop ?? null;
   if (f.type === "money") {
     const n = Number(digits(a[f.k]));
-    if (n > VALOR_MAX) return "Neste momento trabalhamos casas até 400 000 €.";
+    if (n > VALOR_MAX) return "Neste momento trabalhamos até 400 000 €.";
   }
   return null;
 }

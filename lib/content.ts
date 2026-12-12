@@ -19,7 +19,7 @@ export const INCLUIDO: { icon: IconName; title: string; text: string }[] = [
 ];
 
 export const COMO_COMECA = [
-  { title: "Candidate a sua casa", text: "13 perguntas sobre a casa e a venda. 3 minutos." },
+  { title: "Candidate a sua casa", text: "Algumas perguntas sobre o imóvel e a venda. 3 minutos." },
   { title: "Avaliamos consigo, no imóvel", text: "Marca já, ou ligamos-lhe no próprio dia." },
   { title: "Decide o seu valor, por escrito", text: "Se concordar, assina ali. Se não, não assina." },
 ];

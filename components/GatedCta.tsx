@@ -14,7 +14,7 @@ export default function GatedCta({ label = "Candidatar o meu imóvel" }: { label
         <Link href="/candidatura" scroll={false} className="cta">
           {label} <Arrow />
         </Link>
-        <span className="micro">13 perguntas · 3 minutos</span>
+        <span className="micro">Candidatura em 3 minutos</span>
       </>
     );
   }

@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { WHATSAPP, eur } from "@/lib/content";
 import {
-  type Answers, type Field, VALOR_MAX, VALOR_MIN,
-  digits, fieldMsg, fieldOk, stopReason, visibleSteps,
+  type Answers, type Field, VALOR_MAX,
+  digits, fieldMsg, fieldOk, stopReason, visibleSteps, valorMin,
 } from "@/lib/form";
 import { useFunnel } from "./FunnelProvider";
 import { Arrow } from "./ui";
@@ -154,9 +154,12 @@ export default function Candidatura() {
 
   const bad = (f: Field) => tried && !fieldOk(f, a);
   const valorN = Number(digits(a.valor)) || 0;
+  const vMin = valorMin(a);
+  const vMinTxt = `${vMin.toLocaleString("pt-PT").replace(/\./g, " ")} €`;
 
   function renderField(f: Field, fi: number) {
-    const err = bad(f) && <div className="werr" role="alert">{fieldMsg[f.type]}</div>;
+    const msg = f.type === "money" ? `Indique um valor entre ${vMinTxt} e 400 000 €.` : fieldMsg[f.type];
+    const err = bad(f) && <div className="werr" role="alert">{msg}</div>;
     const label = "label" in f && f.label && f.type !== "check" ? <div className="wlab">{f.label}</div> : null;
 
     if (f.type === "one" || f.type === "many") {
@@ -201,13 +204,13 @@ export default function Candidatura() {
             <span>€</span>
           </div>
           <input
-            className="mrange" type="range" min={VALOR_MIN} max={VALOR_MAX} step={5000}
-            value={Math.min(Math.max(valorN || 200000, VALOR_MIN), VALOR_MAX)}
+            className="mrange" type="range" min={vMin} max={VALOR_MAX} step={5000}
+            value={Math.min(Math.max(valorN || 200000, vMin), VALOR_MAX)}
             aria-label="Ajustar valor"
             onChange={(e) => set(f.k, e.target.value)}
           />
-          <div className="mscale"><span>30 000 €</span><span>400 000 €</span></div>
-          {valorN >= VALOR_MIN && valorN <= VALOR_MAX && (
+          <div className="mscale"><span>{vMinTxt}</span><span>400 000 €</span></div>
+          {valorN >= vMin && valorN <= VALOR_MAX && (
             <div className="mnote" key={valorN > 0 ? "on" : "off"}>
               Se vendermos por {eur(valorN)}, recebe {eur(valorN)} e nós ganhamos 0 €.
             </div>

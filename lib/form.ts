@@ -25,7 +25,11 @@ export type Step = {
 };
 
 export const VALOR_MIN = 30000;
+export const VALOR_MIN_TERRENO = 5000;
 export const VALOR_MAX = 400000;
+
+// Mínimo que aceitamos, mais baixo para terrenos (rústicos valem muitas vezes menos).
+export const valorMin = (a: Answers) => (isTerreno(a) ? VALOR_MIN_TERRENO : VALOR_MIN);
 
 export const CONCELHOS_FORM = [
   "Aveiro", "Ílhavo", "Águeda", "Albergaria-a-Velha", "Anadia", "Estarreja",
@@ -248,7 +252,7 @@ export function fieldOk(f: Field, a: Answers): boolean {
     case "one": return f.opts.some((o) => o.v === v);
     case "many": return Array.isArray(v) && v.length > 0 && v.every((x) => f.opts.some((o) => o.v === x));
     case "text": { const s = str(v); return s.length >= (f.min ?? 2) && s.length < 160; }
-    case "money": { const n = Number(digits(v)); return n >= VALOR_MIN && n <= VALOR_MAX; }
+    case "money": { const n = Number(digits(v)); return n >= valorMin(a) && n <= VALOR_MAX; }
     case "tel": return /^[29]\d{8}$/.test(digits(v));
     case "email": return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(str(v)) && str(v).length < 160;
     case "check": return v === "sim";
